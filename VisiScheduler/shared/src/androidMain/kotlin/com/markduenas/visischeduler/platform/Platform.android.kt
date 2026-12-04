@@ -80,7 +80,7 @@ class AndroidPermissionManager(private val context: Context) : PermissionManager
         Permission.NOTIFICATIONS -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             Manifest.permission.POST_NOTIFICATIONS
         } else null
-        Permission.LOCATION -> Manifest.permission.ACCESS_FINE_LOCATION
+        Permission.LOCATION -> null
     }
 
     companion object {
