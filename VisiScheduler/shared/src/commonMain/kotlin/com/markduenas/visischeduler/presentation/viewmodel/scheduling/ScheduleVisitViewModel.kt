@@ -311,8 +311,16 @@ class ScheduleVisitViewModel(
         updateState { copy(isSubmitting = true, error = null) }
 
         launchSafe {
+            val visitorId = userRepository.currentUser.first()?.id
+            if (visitorId == null) {
+                updateState {
+                    copy(isSubmitting = false, error = AppException.AuthException.TokenExpired())
+                }
+                return@launchSafe
+            }
+
             val request = ScheduleVisitRequest(
-                visitorId = "", // Will be populated by use case from current user
+                visitorId = visitorId,
                 beneficiaryId = state.beneficiaryId!!,
                 scheduledDate = state.selectedDate,
                 startTime = startTime,
