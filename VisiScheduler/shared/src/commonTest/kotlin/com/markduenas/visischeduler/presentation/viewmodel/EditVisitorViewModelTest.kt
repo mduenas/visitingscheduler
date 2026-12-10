@@ -221,4 +221,6 @@ class FakeEditUserRepository : UserRepository {
     override suspend fun uploadProfileImage(imageData: ByteArray): Result<String> = Result.failure(NotImplementedError())
     override suspend fun deleteAccount(): Result<Unit> = Result.failure(NotImplementedError())
     override suspend fun syncUser(): Result<User> = Result.failure(NotImplementedError())
+    override suspend fun enableMfa(email: String): Result<Unit> = Result.failure(NotImplementedError())
+    override suspend fun disableMfa(): Result<Unit> = Result.failure(NotImplementedError())
 }
