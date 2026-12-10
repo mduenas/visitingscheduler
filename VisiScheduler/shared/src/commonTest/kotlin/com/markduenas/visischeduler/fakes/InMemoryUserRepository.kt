@@ -6,11 +6,14 @@ import com.markduenas.visischeduler.domain.entities.User
 import com.markduenas.visischeduler.domain.repository.UserRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 
 /**
  * In-memory [UserRepository] that only models the signed-in user.
- * Set [signedIn] to change who [currentUser] emits.
+ * Set [signedIn] to change who [currentUser] emits, or [currentUserError]
+ * to make collecting [currentUser] fail.
  */
 class InMemoryUserRepository(initialUser: User? = null) : UserRepository {
 
@@ -22,7 +25,13 @@ class InMemoryUserRepository(initialUser: User? = null) : UserRepository {
             current.value = value
         }
 
-    override val currentUser: Flow<User?> = current
+    /** When set, collecting [currentUser] throws this instead of emitting. */
+    var currentUserError: Throwable? = null
+
+    override val currentUser: Flow<User?> = flow {
+        currentUserError?.let { throw it }
+        emitAll(current)
+    }
 
     override suspend fun getUserById(userId: String): Result<User> =
         current.value?.takeIf { it.id == userId }?.let { Result.success(it) }

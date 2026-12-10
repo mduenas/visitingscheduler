@@ -12,6 +12,7 @@ import com.markduenas.visischeduler.domain.usecase.ScheduleVisitRequest
 import com.markduenas.visischeduler.domain.usecase.ScheduleVisitUseCase
 import com.markduenas.visischeduler.presentation.viewmodel.BaseViewModel
 import kotlinx.coroutines.Job
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.launchIn
@@ -311,7 +312,14 @@ class ScheduleVisitViewModel(
         updateState { copy(isSubmitting = true, error = null) }
 
         launchSafe {
-            val visitorId = userRepository.currentUser.first()?.id
+            val visitorId = try {
+                userRepository.currentUser.first()?.id
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                updateState { copy(isSubmitting = false, error = e.toScheduleError()) }
+                return@launchSafe
+            }
             if (visitorId == null) {
                 updateState {
                     copy(isSubmitting = false, error = AppException.AuthException.TokenExpired())
@@ -342,22 +350,20 @@ class ScheduleVisitViewModel(
                     onVisitScheduled(visit)
                 },
                 onFailure = { error ->
-                    val exception = when (error) {
-                        is AppException -> error
-                        else -> AppException.UnknownException(
-                            error.message ?: "Failed to schedule visit",
-                            error
-                        )
-                    }
                     updateState {
                         copy(
                             isSubmitting = false,
-                            error = exception
+                            error = error.toScheduleError()
                         )
                     }
                 }
             )
         }
+    }
+
+    private fun Throwable.toScheduleError(): AppException = when (this) {
+        is AppException -> this
+        else -> AppException.UnknownException(message ?: "Failed to schedule visit", this)
     }
 
     /**

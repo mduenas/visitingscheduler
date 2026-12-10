@@ -238,6 +238,24 @@ class ScheduleVisitViewModelTest {
     }
 
     @Test
+    fun `failing to load the signed-in user shows the error and stops submitting`() = runTest {
+        val open = slot("open", 10)
+        slotRepository.add(open)
+        vm.setBeneficiary("beneficiary-1", "Grandma")
+        vm.selectDate(visitDate)
+        vm.selectTimeSlot(open)
+        userRepository.currentUserError = IllegalStateException("permission denied")
+
+        vm.submitVisitRequest()
+        advanceUntilIdle()
+
+        val state = vm.uiState.value
+        assertFalse(state.isSubmitting)
+        assertEquals("permission denied", state.error?.message)
+        assertTrue(visitRepository.scheduleCalls.isEmpty())
+    }
+
+    @Test
     fun `no more than five guests can be added`() {
         repeat(6) { vm.incrementGuestCount() }
 
